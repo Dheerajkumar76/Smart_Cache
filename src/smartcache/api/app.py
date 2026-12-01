@@ -18,6 +18,7 @@ from smartcache.policies.cost_aware import CostAwarePolicy
 from smartcache.policies.dqn_byte_policy import DQNBytePolicy
 from smartcache.policies.lfu import LFUPolicy
 from smartcache.policies.lru import LRUPolicy
+from smartcache.policies.rl_agent import SmartCacheRLPolicy
 from smartcache.policies.safe_policy import SafePolicy
 from smartcache.runtime.cache_service import ByteCacheRuntime
 from smartcache.runtime.redis_cache_service import RedisByteCacheRuntime
@@ -72,7 +73,17 @@ def create_app(
     def build_policy():
         if policy_factory is not None:
             return policy_factory()
-        policy_name = os.getenv("CACHE_POLICY", "dqn-byte").lower()
+        policy_name = os.getenv("CACHE_POLICY", "rl").lower()
+        if policy_name == "rl":
+            # SmartCache-RL trained on the 7-object demo workload. It ranks
+            # cached objects, so it also works under the byte budget.
+            model = os.getenv("CACHE_RL_MODEL", "artifacts/rl_agent_demo.npz")
+            try:
+                return SafePolicy(SmartCacheRLPolicy(model), LRUPolicy())
+            except (FileNotFoundError, ValueError, OSError):
+                if os.getenv("CACHE_FALLBACK_POLICY") == "lru":
+                    return SafePolicy(LRUPolicy(), LRUPolicy())
+                raise
         if policy_name == "lru":
             return SafePolicy(LRUPolicy(), LRUPolicy())
         if policy_name == "lfu":
@@ -185,7 +196,7 @@ def create_app(
         return {
             "origin_backend": "sqlite" if use_sqlite else "demo",
             "cache_backend": cache_backend,
-            "policy": os.getenv("CACHE_POLICY", "dqn-byte"),
+            "policy": os.getenv("CACHE_POLICY", "rl"),
             "capacity_bytes": settings["capacity_bytes"],
             "max_objects": settings["max_objects"],
             "objects": sorted(effective_origin_specs),
@@ -233,8 +244,12 @@ def create_app(
         ppo_checkpoint = os.getenv(
             "CACHE_SIMULATION_PPO_CHECKPOINT", "artifacts/ppo_best.pt"
         )
-        learned_model = os.getenv(
-            "CACHE_SIMULATION_LEARNED_MODEL", "artifacts/learned_value.npz"
+        # The RL agent is trained per workload: one model for the chatbot
+        # answers and one for the 7-object demo.
+        rl_model = (
+            os.getenv("CACHE_SIMULATION_RL_MODEL", "artifacts/rl_agent.npz")
+            if workload == "chatbot"
+            else os.getenv("CACHE_SIMULATION_RL_DEMO_MODEL", "artifacts/rl_agent_demo.npz")
         )
         try:
             return build_simulation(
@@ -245,7 +260,7 @@ def create_app(
                 checkpoint=checkpoint,
                 dueling_checkpoint=dueling_checkpoint,
                 ppo_checkpoint=ppo_checkpoint,
-                learned_model=learned_model,
+                rl_model=rl_model,
                 workload=workload,
             )
         except ValueError as error:

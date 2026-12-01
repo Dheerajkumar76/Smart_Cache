@@ -3,6 +3,8 @@
 1. Drift timeline: one drifting chatbot trace (the popular topics change
    twice). Records, for every request, whether each policy hit or missed and
    what the miss cost. Shows how quickly each policy adapts to new topics.
+   "SmartCache-RL (online)" starts from the same trained network but keeps
+   learning from its own rewards while it serves this unseen trace.
 
 2. Safety guard: a deliberately bad policy (evicts the most expensive
    answer first), the same bad policy wrapped in the GuardedPolicy, and LRU.
@@ -25,9 +27,9 @@ from typing import Any
 from smartcache.core.cache import CacheSimulator
 from smartcache.environment.chatbot_workload import generate_chatbot_workload
 from smartcache.policies.guarded import GuardedPolicy
-from smartcache.policies.learned_value import LearnedValuePolicy
 from smartcache.policies.lfu import LFUPolicy
 from smartcache.policies.lru import LRUPolicy
+from smartcache.policies.rl_agent import SmartCacheRLPolicy
 from smartcache.policies.s3fifo import S3FIFOPolicy
 
 
@@ -72,7 +74,7 @@ def main() -> None:
     parser.add_argument("--capacity", type=int, default=100)
     parser.add_argument("--requests", type=int, default=30000)
     parser.add_argument("--seed", type=int, default=30000)
-    parser.add_argument("--model", default="artifacts/learned_value.npz")
+    parser.add_argument("--model", default="artifacts/rl_agent.npz")
     args = parser.parse_args()
 
     out = Path("artifacts")
@@ -84,11 +86,13 @@ def main() -> None:
         Recorder(LRUPolicy()),
         Recorder(LFUPolicy()),
         Recorder(S3FIFOPolicy()),
-        Recorder(LearnedValuePolicy(args.model)),
+        Recorder(SmartCacheRLPolicy(args.model)),
+        Recorder(SmartCacheRLPolicy(args.model, learning=True, epsilon=0.0)),
     ]
+    recorders[-1].name = "SmartCache-RL (online)"
     for recorder in recorders:
         simulator.run(trace, recorder)
-        print(f"drift  {recorder.name:<14} AI time on misses: {sum(recorder.miss_cost) / 1000:,.0f} s")
+        print(f"drift  {recorder.name:<24} AI time on misses: {sum(recorder.miss_cost) / 1000:,.0f} s")
     write_columns(out / "drift_timeline.csv", {r.name: r.miss_cost for r in recorders})
 
     # 2. Safety guard

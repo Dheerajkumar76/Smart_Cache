@@ -34,7 +34,7 @@ OUT = ART / "figures"
 # categorical order when several policies are compared as lines.
 OURS = "#2a78d6"
 CONTEXT = "#9aa3ae"
-SERIES = {"LearnedValue": "#2a78d6", "S3-FIFO": "#eb6834", "LRU": "#1baf7a",
+SERIES = {"SmartCache-RL": "#2a78d6", "SmartCache-RL (online)": "#6b4fc8", "S3-FIFO": "#eb6834", "LRU": "#1baf7a",
           "LFU": "#eda100", "SIEVE": "#e87ba4"}
 TEXT = "#1f2328"
 MUTED = "#5f6670"
@@ -114,7 +114,7 @@ def fig1_toy_workload():
         gaps = sorted(gap_closed(costs, optimum).items(), key=lambda kv: kv[1])
         names = [k for k, _ in gaps]
         values = [v for _, v in gaps]
-        colors = [OURS if n == "EvictCheapest" else CONTEXT for n in names]
+        colors = [OURS if n == "SmartCache-RL" else CONTEXT for n in names]
         ax.axvline(100, color=MUTED, lw=1, ls="--", zorder=0)
         ax.barh(names, values, color=colors, height=0.7)
         for y, v in enumerate(values):
@@ -129,8 +129,8 @@ def fig1_toy_workload():
         ax.set_xlabel("Gap closed from LRU (0%) to the offline optimum (100%)")
     for ax in axes:
         ax.set_xlim(min(a.get_xlim()[0] for a in axes), 118)
-    fig.suptitle("Original 7-object workload: the one-line rule \"evict the cheapest\" (blue) "
-                 "is already near-optimal", fontsize=11, x=0.01, ha="left")
+    fig.suptitle("Original 7-object workload: SmartCache-RL (blue) is within 1-4% of the optimum; "
+                 "the slot-indexed DQN, Dueling DQN and PPO are not", fontsize=11, x=0.01, ha="left")
     fig.tight_layout()
     save(fig, "fig1_toy_workload.png")
 
@@ -148,14 +148,14 @@ def fig2_chatbot_cost():
                 ax.barh(y, value, height=0.7, facecolor="white", edgecolor=CONTEXT,
                         hatch="///", linewidth=1)
             else:
-                ax.barh(y, value, height=0.7, color=OURS if name == "LearnedValue" else CONTEXT)
+                ax.barh(y, value, height=0.7, color=OURS if name == "SmartCache-RL" else CONTEXT)
             ax.text(value + 0.2, y, f"{value:.1f} h", va="center", fontsize=8, color=TEXT)
         ax.set_yticks(range(len(order)),
                       [n + (" (ref)" if n in REFERENCES else "") for n in order])
         ax.set_title(f"{scenario.capitalize()} traffic")
         ax.set_xlabel("AI hours on misses per 20,000 questions\n(lower is better)")
     fig.suptitle(f"Chatbot workload, cache of {capacity} answers, mean of 5 unseen test traces. "
-                 "Blue: LearnedValue (ours); hatched: future-knowing references",
+                 "Blue: SmartCache-RL (ours); hatched: future-knowing references",
                  fontsize=11, x=0.01, ha="left")
     fig.tight_layout()
     save(fig, "fig2_chatbot_cost.png")
@@ -164,7 +164,7 @@ def fig2_chatbot_cost():
 def fig3_cache_sizes():
     files = {50: "chatbot_benchmark_c50.csv", 100: "chatbot_benchmark.csv",
              200: "chatbot_benchmark_c200.csv"}
-    shown = ["LearnedValue", "S3-FIFO", "SIEVE", "LFU"]
+    shown = ["SmartCache-RL", "S3-FIFO", "SIEVE", "LFU"]
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), sharey=True)
     for ax, scenario in zip(axes, ("stationary", "drifting")):
         series = defaultdict(list)
@@ -192,7 +192,7 @@ def fig3_cache_sizes():
         ax.grid(axis="y", color="#eceff3")
     axes[0].set_ylabel("Gap closed from LRU to best reference (%)")
     axes[0].legend(frameon=False, loc="lower left", fontsize=9)
-    fig.suptitle("The same LearnedValue model (trained at size 100) leads at every cache size",
+    fig.suptitle("The same SmartCache-RL model (trained at size 100) leads at every cache size",
                  fontsize=11, x=0.01, ha="left")
     fig.tight_layout()
     save(fig, "fig3_cache_sizes.png")
@@ -205,7 +205,9 @@ def rolling(values, window):
 
 def fig4_drift_timeline():
     rows = read_csv(ART / "drift_timeline.csv")
-    policies = [c for c in rows[0] if c != "request"]
+    # The online-learning run overlaps the offline agent almost exactly, so
+    # it is left out of the picture (it stays in the CSV and the summary).
+    policies = [c for c in rows[0] if c not in ("request", "SmartCache-RL (online)")]
     window = 1000
     fig, ax = plt.subplots(figsize=(11, 4.4))
     x = np.arange(window, len(rows) + 1)
@@ -213,7 +215,7 @@ def fig4_drift_timeline():
     for policy in policies:
         values = np.array([float(r[policy]) for r in rows]) / 1000  # seconds
         smooth = rolling(values, window) * 1000 / 60  # minutes per 1,000 questions
-        ax.plot(x, smooth, lw=2 if policy == "LearnedValue" else 1.5,
+        ax.plot(x, smooth, lw=2 if policy.startswith("SmartCache-RL") else 1.5,
                 color=SERIES.get(policy, CONTEXT), label=policy)
         ends.append((x[-1] + 300, smooth[-1], policy))
     total = len(rows)
@@ -228,7 +230,7 @@ def fig4_drift_timeline():
     ax.grid(axis="y", color="#eceff3")
     ax.legend(frameon=False, ncol=4, loc="upper left", bbox_to_anchor=(0, -0.18), fontsize=9)
     fig.suptitle("Drifting traffic: LFU keeps stale questions after each topic change; "
-                 "LearnedValue adapts and stays lowest", fontsize=11, x=0.01, ha="left")
+                 "SmartCache-RL adapts and is lowest in total", fontsize=11, x=0.01, ha="left")
     fig.tight_layout()
     save(fig, "fig4_drift_timeline.png")
 
@@ -262,12 +264,39 @@ def fig5_safety_guard():
     save(fig, "fig5_safety_guard.png")
 
 
+def fig6_learning_curve():
+    """Validation miss cost of the greedy agent after each training episode."""
+    # Only the chatbot curve: on the 7-object demo the cost term alone already
+    # gives the near-optimal ranking, so that curve is flat from episode 0.
+    curves = [("AI chatbot, cache of 100 answers", ART / "rl_agent.curve.csv", 1000.0, "s")]
+    curves = [c for c in curves if c[1].is_file()]
+    if not curves:
+        return
+    fig, axes = plt.subplots(1, len(curves), figsize=(8, 4.2), squeeze=False)
+    for ax, (title, path, scale, unit) in zip(axes[0], curves):
+        rows = read_csv(path)
+        episodes = [int(r["episode"]) for r in rows]
+        gain = [float(r["val_vs_lru_pct"]) for r in rows]
+        ax.plot(episodes, gain, color=OURS, lw=2, marker="o", ms=4)
+        ax.axhline(0, color=SERIES["LRU"], lw=1.2, ls="--")
+        ax.text(episodes[-1], 0, " LRU", color=SERIES["LRU"], va="bottom", ha="right", fontsize=9)
+        ax.set_title(title)
+        ax.set_xlabel("Training episode (one request trace each; 0 = untrained)")
+        ax.set_ylabel("Validation AI time saved vs LRU (%)")
+        ax.grid(axis="y", color="#eceff3")
+    fig.suptitle("SmartCache-RL learns from its own reward (-miss cost): from 31% worse than LRU "
+                 "to 18% better", fontsize=11, x=0.01, ha="left")
+    fig.tight_layout()
+    save(fig, "fig6_learning_curve.png")
+
+
 def main() -> None:
     fig1_toy_workload()
     fig2_chatbot_cost()
     fig3_cache_sizes()
     fig4_drift_timeline()
     fig5_safety_guard()
+    fig6_learning_curve()
 
 
 if __name__ == "__main__":

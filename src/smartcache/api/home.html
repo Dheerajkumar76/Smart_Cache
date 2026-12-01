@@ -40,7 +40,7 @@
 <main class="page">
   <section class="hero">
     <h1>Answer repeat questions without paying the AI twice.</h1>
-    <p class="lead">A public-service chatbot hears the same questions again and again. SmartCache keeps the answers worth keeping: its learned policy weighs how soon a question will come back against how long the AI takes to answer it.</p>
+    <p class="lead">A public-service chatbot hears the same questions again and again. SmartCache keeps the answers worth keeping. A reinforcement-learning agent, rewarded with minus the AI time of every miss, learns to weigh how soon a question will come back against how long the AI takes to answer it.</p>
     <div class="btn-group">
       <a class="btn btn-primary" href="/explorer">Open the replay explorer</a>
       <a class="btn" href="/impact">See the savings</a>
@@ -68,7 +68,7 @@
     <div class="facts" id="facts">
       <div class="fact"><b id="f-money">—</b><span>less spent on AI calls each year</span></div>
       <div class="fact"><b id="f-co2">—</b><span>of CO₂ avoided each year</span></div>
-      <div class="fact"><b>30 of 30</b><span>test runs ahead of S3-FIFO, the strongest published baseline</span></div>
+      <div class="fact"><b>30 of 30</b><span>unseen test runs (3 cache sizes × 2 traffic patterns × 5 seeds) ahead of S3-FIFO, a strong modern baseline</span></div>
     </div>
   </section>
 
@@ -76,14 +76,15 @@
 
   <section aria-labelledby="how-title" class="how">
     <div>
-      <h2 id="how-title">How it decides what to keep</h2>
-      <p class="muted">When the cache is full, every stored answer gets a score, and the lowest one makes room.</p>
-      <p class="formula">keep score = AI cost × <em>predicted reuse</em></p>
+      <h2 id="how-title">How the RL agent decides what to keep</h2>
+      <p class="muted">When the cache is full, the agent scores every stored answer and evicts the one whose loss would cost least.</p>
+      <p class="formula">Q(evict <em>i</em>) = &minus; AI cost<sub><em>i</em></sub> × <em>predicted reuse</em><sub><em>i</em></sub></p>
     </div>
     <ul>
-      <li><b>Predicted reuse</b> comes from a small neural network trained with reinforcement learning on how soon each answer was needed again.</li>
-      <li><b>It scores answers, not slots</b>, so one trained model works for a cache of 30, 100 or 300 answers.</li>
-      <li><b>A safety guard</b> watches a shadow LRU cache and switches to it if the learned policy ever does worse.</li>
+      <li><b>Reward = &minus;AI time of each miss.</b> The agent optimises time saved, not hit count.</li>
+      <li><b>Predicted reuse is learned by deep Q-learning</b> (temporal-difference targets, experience replay, a target network and &epsilon;-greedy exploration) from rewards the agent experiences. It never sees the future, so it can keep learning while it serves traffic.</li>
+      <li><b>It scores answers, not slots</b>: one tiny shared network (about 1,500 weights), so the same model works for a cache of 30, 100 or 300 answers.</li>
+      <li><b>A safety guard</b> watches a shadow LRU cache and switches to it if the agent ever does worse.</li>
     </ul>
   </section>
 
@@ -102,7 +103,7 @@
 <script>
 SC.init('home');
 const REPLAY = {workload: 'chatbot', scenario: 'stationary', seed: 42, requests: 300, capacity: 30};
-const SHOWN = ['LRU', 'LearnedValue'];
+const SHOWN = ['LRU', 'SmartCache-RL'];
 let replay = null, timer = null;
 
 function drawRows(upto) {
@@ -143,12 +144,12 @@ fetch('/simulation?' + new URLSearchParams(REPLAY)).then(r => {
   if (!r.ok) throw new Error(r.statusText);
   return r.json();
 }).then(data => {
-  if (!data.policies.some(p => p.policy === 'LearnedValue')) SHOWN[1] = 'S3-FIFO';
+  if (!data.policies.some(p => p.policy === 'SmartCache-RL')) SHOWN[1] = 'S3-FIFO';
   replay = data.policies.filter(p => SHOWN.includes(p.policy));
   document.getElementById('replay-rows').innerHTML = SHOWN.map(name => `
     <div class="replay-row" data-row="${SC.esc(name)}">
       <div>
-        <div class="replay-name${name === 'LearnedValue' ? ' ours' : ''}">${name === 'LearnedValue' ? 'LearnedValue (ours)' : SC.esc(name)}</div>
+        <div class="replay-name${name === 'SmartCache-RL' ? ' ours' : ''}">${name === 'SmartCache-RL' ? 'SmartCache-RL (ours)' : SC.esc(name)}</div>
         <div class="replay-stats"><b data-cost>0 min</b>of AI time<br><span data-hits></span></div>
       </div>
       <div class="ribbon" role="img" aria-label="${SC.esc(name)}: hits and misses for each question"></div>
@@ -161,7 +162,7 @@ fetch('/simulation?' + new URLSearchParams(REPLAY)).then(r => {
 document.getElementById('replay-again').onclick = play;
 
 fetch('/impact-data').then(r => r.ok ? r.json() : Promise.reject()).then(data => {
-  const s = data.scenarios.stationary.policies.LearnedValue.saved_vs_lru;
+  const s = data.scenarios.stationary.policies['SmartCache-RL'].saved_vs_lru;
   const yearly = 365 * 1_000_000 / data.per_questions;
   document.getElementById('f-money').textContent = `₹${SC.num(s.cost_inr * yearly / 1e5, 2)} lakh`;
   document.getElementById('f-co2').textContent = `${SC.num(s.co2_kg * yearly / 1000, 1)} tonnes`;

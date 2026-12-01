@@ -13,8 +13,10 @@ RUN python -m pip install --no-cache-dir \
     && python -m pip install --no-cache-dir .
 
 COPY artifacts/byte_dqn_best.pt /models/byte_dqn_best.pt
+COPY artifacts/rl_agent_demo.npz /models/rl_agent_demo.npz
 
-ENV CACHE_POLICY=dqn-byte
+ENV CACHE_POLICY=rl
+ENV CACHE_RL_MODEL=/models/rl_agent_demo.npz
 ENV CACHE_CHECKPOINT=/models/byte_dqn_best.pt
 ENV CACHE_CAPACITY_BYTES=24576
 ENV CACHE_MAX_OBJECTS=16

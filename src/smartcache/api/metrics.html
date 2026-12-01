@@ -25,7 +25,7 @@
 <main class="page">
   <div class="page-head">
     <h1>Live cache</h1>
-    <p class="lead">The running cache, refreshed every second. Only requests to <code>/objects/&lt;key&gt;</code> count; replays in the explorer do not.</p>
+    <p class="lead">The running cache, refreshed every second. By default its evictions are decided by the SmartCache-RL agent trained on these 7 objects; a safety fallback to LRU takes over if the agent ever errors. Only requests to <code>/objects/&lt;key&gt;</code> count; replays in the explorer do not.</p>
   </div>
 
   <div class="headline">

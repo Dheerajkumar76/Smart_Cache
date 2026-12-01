@@ -56,7 +56,7 @@
   </section>
 
   <section class="section" aria-labelledby="tiles-title">
-    <h2 id="tiles-title">Yearly savings with LearnedValue</h2>
+    <h2 id="tiles-title">Yearly savings with SmartCache-RL</h2>
     <div class="savings">
       <div class="saving"><span>AI spending</span><b id="t-cost">—</b><small id="t-cost-sub"></small></div>
       <div class="saving"><span>Energy</span><b id="t-energy">—</b><small id="t-energy-sub"></small></div>
@@ -112,13 +112,13 @@ function render() {
     .sort((a, b) => a.cost - b.cost);
   const noCache = adjust(scenario.no_cache);
   const lru = rows.find(r => r.name === 'LRU');
-  const ours = rows.find(r => r.name === 'LearnedValue');
+  const ours = rows.find(r => r.name === 'SmartCache-RL');
   const base = $('baseline').value === 'lru' ? lru : noCache;
   const baseLabel = $('baseline').value === 'lru' ? 'an LRU cache' : 'no cache';
 
   if (ours) {
     const y = 365;
-    $('tiles-title').textContent = `Yearly savings with LearnedValue, compared with ${baseLabel}`;
+    $('tiles-title').textContent = `Yearly savings with SmartCache-RL, compared with ${baseLabel}`;
     $('t-cost').textContent = '₹' + compact((base.cost - ours.cost) * y, '');
     $('t-energy').textContent = compact((base.kwh - ours.kwh) * y, 'kWh');
     $('t-co2').textContent = `${num((base.co2 - ours.co2) * y / 1000, 1)} tonnes`;
@@ -132,9 +132,9 @@ function render() {
   const barRows = [{name: 'No cache', ...noCache, none: true}, ...rows];
   const max = Math.max(...barRows.map(r => r.cost));
   $('bars').innerHTML = barRows.map((r, i) => {
-    const cls = r.name === 'LearnedValue' ? 'ours' : r.reference ? 'reference' : r.none ? 'none' : '';
+    const cls = r.name === 'SmartCache-RL' ? 'ours' : r.reference ? 'reference' : r.none ? 'none' : '';
     const width = (r.cost / max * 86).toFixed(2);
-    const label = r.name === 'LearnedValue' ? 'LearnedValue (ours)' : r.name;
+    const label = r.name === 'SmartCache-RL' ? 'SmartCache-RL (ours)' : r.name;
     return `<div class="bar-row"><div class="bar-name ${cls === 'ours' ? 'ours' : ''}" title="${esc(label)}">${esc(label)}</div>
       <div class="bar-track"><div class="bar ${cls}" style="width:${width}%"></div>
       <span class="bar-value" style="left:calc(${width}% + 8px)">${inr(r.cost)}</span>
@@ -155,8 +155,8 @@ function render() {
   $('table').innerHTML = `<thead><tr><th>Policy</th><th class="num">AI calls</th><th class="num">AI spending</th><th class="num">Energy (kWh)</th><th class="num">CO₂ (kg)</th><th class="num">Waiting (hours)</th><th class="num">Saved vs ${esc(baseLabel.replace('an ', ''))}</th></tr></thead><tbody>`
     + [{name: 'No cache', ...noCache}, ...rows].map(r => {
       const saved = base.cost - r.cost;
-      const tag = r.reference ? '<span class="tag">sees the future</span>' : r.name === 'LearnedValue' ? '<span class="tag tag-ours">ours</span>' : '';
-      return `<tr class="${r.name === 'LearnedValue' ? 'is-ours' : ''}"><td>${esc(r.name)}${tag}</td>
+      const tag = r.reference ? '<span class="tag">sees the future</span>' : r.name === 'SmartCache-RL' ? '<span class="tag tag-ours">ours</span>' : '';
+      return `<tr class="${r.name === 'SmartCache-RL' ? 'is-ours' : ''}"><td>${esc(r.name)}${tag}</td>
         <td class="num">${num(r.calls)}</td><td class="num">${inr(r.cost)}</td><td class="num">${num(r.kwh, 1)}</td>
         <td class="num">${num(r.co2, 1)}</td><td class="num">${num(r.wait)}</td>
         <td class="num ${saved > 0.5 ? 'pos' : saved < -0.5 ? 'neg' : ''}">${Math.abs(saved) < 0.5 ? '—' : inr(saved)}</td></tr>`;

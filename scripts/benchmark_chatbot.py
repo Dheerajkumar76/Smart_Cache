@@ -22,10 +22,11 @@ from smartcache.policies.cost_aware import CostAwarePolicy
 from smartcache.policies.evict_cheapest import EvictCheapestPolicy
 from smartcache.policies.fifo import FIFOPolicy
 from smartcache.policies.gdsf import GDSFPolicy
-from smartcache.policies.learned_value import LearnedValuePolicy, NumpyMLP
 from smartcache.policies.lfu import LFUPolicy
 from smartcache.policies.lru import LRUPolicy
+from smartcache.policies.object_features import NumpyMLP
 from smartcache.policies.oracle import BeladyPolicy, CostBeladyPolicy
+from smartcache.policies.rl_agent import SmartCacheRLPolicy
 from smartcache.policies.s3fifo import S3FIFOPolicy
 from smartcache.policies.sieve import SievePolicy
 
@@ -33,7 +34,7 @@ PolicyFactory = Callable[[list[dict[str, Any]]], Any]
 
 # Future-knowing yardsticks: shown for reference, never deployable.
 REFERENCES = ("Belady", "CostBelady")
-LEARNED_MODEL = Path("artifacts/learned_value.npz")
+RL_MODEL = Path("artifacts/rl_agent.npz")
 
 
 def build_factories(include_linucb: bool) -> dict[str, PolicyFactory]:
@@ -51,12 +52,12 @@ def build_factories(include_linucb: bool) -> dict[str, PolicyFactory]:
     if include_linucb:
         factories["LinUCB_Bandit"] = lambda trace: LinUCBPolicy(alpha=0.5)
 
-    if LEARNED_MODEL.is_file():
-        # Load the weights once; each run still gets a fresh policy (and a
-        # fresh feature history) built around the same trained model.
-        model, _ = NumpyMLP.load(LEARNED_MODEL)
-        factories["LearnedValue"] = lambda trace: LearnedValuePolicy(model)
-        
+    if RL_MODEL.is_file():
+        # Load the weights once; each run still gets a fresh agent (and a
+        # fresh feature history) built around the same trained network.
+        model, _ = NumpyMLP.load(RL_MODEL)
+        factories["SmartCache-RL"] = lambda trace: SmartCacheRLPolicy(model)
+
     factories["Belady"] = lambda trace: BeladyPolicy(trace)
     factories["CostBelady"] = lambda trace: CostBeladyPolicy(trace)
     return factories

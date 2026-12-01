@@ -262,31 +262,31 @@
             "user_wait_hours": 63.35793333333345
           }
         },
-        "LearnedValue": {
+        "SmartCache-RL": {
           "impact": {
-            "llm_calls": 579940.0,
-            "output_tokens": 132404809.99999999,
-            "cost_inr": 66202.40499999998,
-            "energy_kwh": 79.44288599999999,
-            "co2_kg": 57.75497812199999,
-            "user_wait_hours": 489.6777
+            "llm_calls": 579860.0,
+            "output_tokens": 132463480.0,
+            "cost_inr": 66231.74,
+            "energy_kwh": 79.478088,
+            "co2_kg": 57.780569975999995,
+            "user_wait_hours": 489.86660000000006
           },
           "reference": false,
           "saved_vs_no_cache": {
-            "llm_calls": 420060.0,
-            "output_tokens": 102124909.99999999,
-            "cost_inr": 51062.45499999999,
-            "energy_kwh": 61.27494599999997,
-            "co2_kg": 44.54688574199998,
-            "user_wait_hours": 375.42136666666664
+            "llm_calls": 420140.0,
+            "output_tokens": 102066239.99999997,
+            "cost_inr": 51033.119999999966,
+            "energy_kwh": 61.23974399999996,
+            "co2_kg": 44.521293887999974,
+            "user_wait_hours": 375.2324666666666
           },
           "saved_vs_lru": {
-            "llm_calls": 110760.0,
-            "output_tokens": 34719830.000000015,
-            "cost_inr": 17359.915000000023,
-            "energy_kwh": 20.831898000000024,
-            "co2_kg": 15.144789846000016,
-            "user_wait_hours": 124.96276666666671
+            "llm_calls": 110840.0,
+            "output_tokens": 34661160.0,
+            "cost_inr": 17330.58,
+            "energy_kwh": 20.79669600000001,
+            "co2_kg": 15.11919799200001,
+            "user_wait_hours": 124.77386666666666
           }
         },
         "Belady": {
@@ -598,31 +598,31 @@
             "user_wait_hours": 39.36743333333345
           }
         },
-        "LearnedValue": {
+        "SmartCache-RL": {
           "impact": {
-            "llm_calls": 607260.0,
-            "output_tokens": 138901010.0,
-            "cost_inr": 69450.505,
-            "energy_kwh": 83.340606,
-            "co2_kg": 60.588620561999996,
-            "user_wait_hours": 513.6083666666666
+            "llm_calls": 611140.0,
+            "output_tokens": 140051540.0,
+            "cost_inr": 70025.77000000002,
+            "energy_kwh": 84.03092400000001,
+            "co2_kg": 61.090481748000016,
+            "user_wait_hours": 517.7668000000001
           },
           "reference": false,
           "saved_vs_no_cache": {
-            "llm_calls": 392740.0,
-            "output_tokens": 98515559.99999997,
-            "cost_inr": 49257.77999999997,
-            "energy_kwh": 59.10933599999997,
-            "co2_kg": 42.972487271999974,
-            "user_wait_hours": 361.1135333333333
+            "llm_calls": 388860.0,
+            "output_tokens": 97365029.99999997,
+            "cost_inr": 48682.514999999956,
+            "energy_kwh": 58.41901799999995,
+            "co2_kg": 42.47062608599995,
+            "user_wait_hours": 356.9550999999998
           },
           "saved_vs_lru": {
-            "llm_calls": 82710.0,
-            "output_tokens": 27906690.0,
-            "cost_inr": 13953.345000000001,
-            "energy_kwh": 16.744014000000007,
-            "co2_kg": 12.172898178000004,
-            "user_wait_hours": 99.91480000000013
+            "llm_calls": 78830.0,
+            "output_tokens": 26756160.0,
+            "cost_inr": 13378.079999999987,
+            "energy_kwh": 16.053695999999988,
+            "co2_kg": 11.671036991999983,
+            "user_wait_hours": 95.75636666666662
           }
         },
         "Belady": {

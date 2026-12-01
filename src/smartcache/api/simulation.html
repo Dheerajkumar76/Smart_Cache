@@ -73,7 +73,7 @@ const $ = id => document.getElementById(id);
 const esc = SC.esc;
 let data = null, index = 0, timer = null, focusName = null;
 const hidden = new Set();
-const FAMILY_ORDER = ['Learned (ours)', 'Modern baseline', 'Classical', 'Cost-aware heuristic', 'Contextual bandit', 'Deep RL', 'Other'];
+const FAMILY_ORDER = ['Deep RL (ours)', 'Modern baseline', 'Classical', 'Cost-aware heuristic', 'Contextual bandit', 'Deep RL, slot-indexed', 'Other'];
 // Defaults per workload: [questions, max questions, cache size].
 const WORKLOAD_DEFAULTS = {chatbot: [1000, 1000, 50], demo: [30, 200, 3]};
 const LEARNED_FIXED_SLOT = ['DQN', 'DuelingDQN', 'PPO'];
@@ -132,7 +132,7 @@ function buildLayout() {
 
 function buildControls() {
   const names = data.policies.map(p => p.policy);
-  if (!focusName || !names.includes(focusName)) focusName = ['LearnedValue', 'S3-FIFO'].find(n => names.includes(n)) || names[0];
+  if (!focusName || !names.includes(focusName)) focusName = ['SmartCache-RL', 'S3-FIFO'].find(n => names.includes(n)) || names[0];
   $('focus').innerHTML = names.map(n => `<option ${n === focusName ? 'selected' : ''}>${esc(n)}</option>`).join('');
   const groups = {};
   data.policies.forEach(p => (groups[p.family] = groups[p.family] || []).push(p.policy));
@@ -158,7 +158,7 @@ function render() {
   $('position').textContent = `Question ${index + 1} of ${total}`;
 
   const focus = all.find(r => r.policy === focusName) || all[0];
-  $('focus-name').textContent = focus.policy === 'LearnedValue' ? 'LearnedValue (ours)' : focus.policy;
+  $('focus-name').textContent = focus.policy === 'SmartCache-RL' ? 'SmartCache-RL (ours)' : focus.policy;
   $('request').innerHTML = `<b>${esc(req.key)}</b> takes ${SC.num(req.cost / 1000, 2)} s to answer without the cache`;
   SC.ribbon($('focus-ribbon'), focus.steps.map(s => s.result),
     {cols: Math.min(50, total), upto: index + 1, current: index});
@@ -178,7 +178,7 @@ function render() {
       '<tr><td class="muted">Every policy is hidden. Tick a policy above to show it.</td></tr>';
     return;
   }
-  const rowClass = name => [name === focus.policy ? 'is-focus' : '', name === 'LearnedValue' ? 'is-ours' : ''].join(' ').trim();
+  const rowClass = name => [name === focus.policy ? 'is-focus' : '', name === 'SmartCache-RL' ? 'is-ours' : ''].join(' ').trim();
   $('comparison').innerHTML = `<thead><tr><th>Policy</th><th>Result</th><th>Evicted</th><th>Cache now holds</th></tr></thead><tbody>${shown.map(r => `
     <tr class="${rowClass(r.policy)}"><td>${esc(r.policy)}</td>
     <td><span class="result ${r.step.result === 'HIT' ? 'result-hit' : 'result-miss'}">${r.step.result === 'HIT' ? 'Hit' : 'Miss'}</span></td>
@@ -197,7 +197,7 @@ function render() {
   $('summary').innerHTML = `<thead><tr><th>Policy</th><th>Type</th><th class="num">From cache</th><th class="num">AI time on misses</th><th class="num">AI time vs LRU</th><th class="num">Decision time</th></tr></thead><tbody>${totals.map(t => {
     const vs = lruCost ? (lruCost - t.cost) / lruCost * 100 : null;
     return `<tr class="${rowClass(t.policy)}"><td class="${t.cost === best ? 'best' : ''}">${esc(t.policy)}${t.cost === best ? ' (lowest)' : ''}</td>
-      <td><span class="tag${t.family === 'Learned (ours)' ? ' tag-ours' : ''}" style="margin-left:0">${esc(t.family)}</span></td>
+      <td><span class="tag${t.family === 'Deep RL (ours)' ? ' tag-ours' : ''}" style="margin-left:0">${esc(t.family)}</span></td>
       <td class="num">${SC.num(t.hits / (index + 1) * 100, 1)}%</td><td class="num">${seconds(t.cost)}</td>
       <td class="num ${vs > 0 ? 'pos' : vs < 0 ? 'neg' : ''}">${vs === null ? '—' : vs === 0 ? '0%' : `${vs > 0 ? '' : '+'}${SC.num(-vs, 1)}%`}</td>
       <td class="num">${SC.num(t.decide, 1)} ms</td></tr>`;

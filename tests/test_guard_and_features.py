@@ -6,15 +6,11 @@ import pytest
 from smartcache.core.cache import CacheSimulator
 from smartcache.environment.chatbot_workload import generate_chatbot_workload
 from smartcache.policies.guarded import GuardedPolicy
-from smartcache.policies.learned_value import (
-    FEATURE_COUNT,
-    LearnedValuePolicy,
-    NumpyMLP,
-    TrainingCollector,
-)
 from smartcache.policies.lru import LRUPolicy
+from smartcache.policies.object_features import FEATURE_COUNT, NumpyMLP
+from smartcache.policies.rl_agent import SmartCacheRLPolicy
 
-MODEL = Path("artifacts/learned_value.npz")
+MODEL = Path("artifacts/rl_agent.npz")
 needs_model = pytest.mark.skipif(not MODEL.is_file(), reason="trained model missing")
 
 
@@ -40,17 +36,6 @@ class AlwaysFails:
         raise RuntimeError("model unavailable")
 
 
-def test_collector_records_finite_features_and_labels_in_range():
-    trace = generate_chatbot_workload(3000, seed=1, drift=True)
-    collector = TrainingCollector(LRUPolicy(), trace, gamma=0.99, samples_per_eviction=4)
-    CacheSimulator(capacity=30).run(trace, collector)
-    features, labels = collector.dataset()
-    assert features.shape[1] == FEATURE_COUNT
-    assert len(features) == len(labels) > 0
-    assert np.isfinite(features).all()
-    assert ((labels >= 0) & (labels <= 1)).all()
-
-
 def test_model_save_and_load_round_trip(tmp_path):
     model = tiny_model()
     path = tmp_path / "model.npz"
@@ -61,10 +46,10 @@ def test_model_save_and_load_round_trip(tmp_path):
     assert "test" in metadata
 
 
-def test_learned_policy_works_for_any_cache_size():
+def test_rl_agent_works_for_any_cache_size():
     trace = generate_chatbot_workload(2000, seed=2)
     for capacity in (3, 25, 150):
-        result = CacheSimulator(capacity=capacity).run(trace, LearnedValuePolicy(tiny_model()))
+        result = CacheSimulator(capacity=capacity).run(trace, SmartCacheRLPolicy(tiny_model()))
         assert result["requests"] == 2000
 
 
@@ -73,9 +58,9 @@ def test_trained_model_beats_lru_on_unseen_traces():
     simulator = CacheSimulator(capacity=50)
     for seed, drift in ((39001, False), (39002, True)):
         trace = generate_chatbot_workload(6000, seed=seed, drift=drift)
-        learned = simulator.run(trace, LearnedValuePolicy(MODEL))
+        rl = simulator.run(trace, SmartCacheRLPolicy(MODEL))
         lru = simulator.run(trace, LRUPolicy())
-        assert learned["total_miss_cost_ms"] < lru["total_miss_cost_ms"]
+        assert rl["total_miss_cost_ms"] < lru["total_miss_cost_ms"]
 
 
 def test_simulator_reports_every_request_to_observing_policies():
@@ -105,8 +90,8 @@ def test_guard_switches_away_from_a_bad_policy():
 def test_guard_leaves_a_good_policy_alone():
     trace = generate_chatbot_workload(12000, seed=5, drift=True)
     simulator = CacheSimulator(capacity=50)
-    plain = simulator.run(trace, LearnedValuePolicy(MODEL))
-    guard = GuardedPolicy(LearnedValuePolicy(MODEL), capacity=50)
+    plain = simulator.run(trace, SmartCacheRLPolicy(MODEL))
+    guard = GuardedPolicy(SmartCacheRLPolicy(MODEL), capacity=50)
     guarded = simulator.run(trace, guard)
     assert guard.events == []
     assert guarded["total_miss_cost_ms"] == plain["total_miss_cost_ms"]

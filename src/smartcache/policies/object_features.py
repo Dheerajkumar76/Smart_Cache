@@ -1,31 +1,16 @@
-"""Learned value-based eviction that works for any cache size.
+"""Per-object state features for the SmartCache-RL agent.
 
-Idea
-----
-Instead of one network output per cache slot (which only works for a fixed,
-tiny cache), a small network looks at ONE cached object at a time and
-predicts how valuable it is to keep:
+Each cached object becomes one row of normalised features (log scale):
+retrieval cost, recency, hits, time in cache, mean gap between hits,
+previous misses, recency-weighted request counts (short and long horizon),
+and a long-term request rate. They use only information available at
+decision time (never the future), so the agent can be deployed.
 
-    keep_value(object) = retrieval_cost * predicted_reuse(object)
-
-predicted_reuse estimates gamma ** (requests until this object is asked
-for again), i.e. the discounted return of keeping it, in the reinforcement
-learning sense. It is close to 1 if the object will be needed soon and close
-to 0 if it will not be needed for a long time (or never). On every eviction
-all cached objects are scored and the one with the lowest keep_value is
-evicted. The same network therefore works for 3 slots or 10,000.
-
-Training labels come from hindsight: replaying a recorded trace tells us
-when each object was actually requested next (Monte Carlo value targets).
-
-Features use only information available at decision time (no future), so
-the policy can be deployed. Hits are detected from entry.frequency, which the
-simulator increments on every hit.
+Hits are detected from CacheEntry.frequency, which the cache increments on
+every hit, so the tracker needs no extra hooks from the cache.
 """
-
 from __future__ import annotations
 
-import random
 from math import exp, log1p
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -182,97 +167,3 @@ class NumpyMLP:
         return model, str(data["metadata"])
 
 
-class LearnedValuePolicy:
-    """Evict the cached object with the lowest cost * predicted reuse."""
-
-    name = "LearnedValue"
-
-    def __init__(self, model: NumpyMLP | str | Path):
-        if isinstance(model, (str, Path)):
-            model, self.metadata = NumpyMLP.load(model)
-        else:
-            self.metadata = ""
-        self.model = model
-        self.tracker = ObjectFeatureTracker()
-
-    def keep_values(self, cache: Sequence[CacheEntry], timestamp: int) -> np.ndarray:
-        features = self.tracker.features(cache, timestamp)
-        costs = np.array([entry.retrieval_cost_ms for entry in cache], dtype=np.float32)
-        return costs * self.model.predict(features)
-
-    def choose_victim(
-        self,
-        cache: Sequence[CacheEntry],
-        incoming: Mapping[str, object],
-        timestamp: int,
-        context: Mapping[str, Any] | None = None,
-    ) -> str:
-        if not cache:
-            raise ValueError("Cannot evict from an empty cache")
-        incoming_key = str(incoming["key"])
-        self.tracker.observe(cache, incoming_key, timestamp)
-        victim = cache[int(np.argmin(self.keep_values(cache, timestamp)))]
-        self.tracker.evicted(victim)
-        self.tracker.admitted(incoming_key, timestamp)
-        return victim.key
-
-    def record_decision(
-        self,
-        cache: Sequence[CacheEntry],
-        incoming: Mapping[str, object],
-        timestamp: int,
-        victim_key: str,
-    ) -> None:
-        """Keep the feature history up to date when another policy decided."""
-        self.tracker.observe(cache, str(incoming["key"]), timestamp)
-        victim = next(entry for entry in cache if entry.key == victim_key)
-        self.tracker.evicted(victim)
-        self.tracker.admitted(str(incoming["key"]), timestamp)
-
-
-class TrainingCollector:
-    """Wraps a behaviour policy and records (features, reuse label) pairs.
-
-    The behaviour policy decides what is evicted. At each eviction a random
-    sample of cached objects is recorded together with its hindsight label
-    gamma ** (requests until next use), read from the full trace.
-    """
-
-    def __init__(
-        self,
-        behaviour: Any,
-        requests: Sequence[Mapping[str, Any]],
-        gamma: float,
-        samples_per_eviction: int = 8,
-        seed: int = 0,
-    ):
-        from smartcache.policies.oracle import _FutureIndex
-
-        self.behaviour = behaviour
-        self.name = f"Collect({getattr(behaviour, 'name', 'policy')})"
-        self.future = _FutureIndex(requests)
-        self.gamma = gamma
-        self.samples = samples_per_eviction
-        self.rng = random.Random(seed)
-        self.tracker = ObjectFeatureTracker()
-        self.features: list[np.ndarray] = []
-        self.labels: list[np.ndarray] = []
-
-    def choose_victim(self, cache, incoming, timestamp, context=None) -> str:
-        incoming_key = str(incoming["key"])
-        self.tracker.observe(cache, incoming_key, timestamp)
-        chosen = self.rng.sample(range(len(cache)), min(self.samples, len(cache)))
-        subset = [cache[i] for i in chosen]
-        self.features.append(self.tracker.features(subset, timestamp))
-        distances = np.array(
-            [self.future.distance(entry.key, timestamp) for entry in subset]
-        )
-        self.labels.append(np.power(self.gamma, distances).astype(np.float32))
-
-        victim = self.behaviour.choose_victim(cache, incoming, timestamp, context)
-        self.tracker.evicted(next(entry for entry in cache if entry.key == victim))
-        self.tracker.admitted(incoming_key, timestamp)
-        return victim
-
-    def dataset(self) -> tuple[np.ndarray, np.ndarray]:
-        return np.concatenate(self.features), np.concatenate(self.labels)

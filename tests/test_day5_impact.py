@@ -8,7 +8,7 @@ from smartcache.api.app import create_app
 from smartcache.api.simulation import build_simulation
 from smartcache.impact import ImpactAssumptions, llm_impact, savings
 
-MODEL = Path("artifacts/learned_value.npz")
+MODEL = Path("artifacts/rl_agent.npz")
 
 
 def test_llm_impact_recovers_tokens_and_converts_units():
@@ -38,7 +38,7 @@ def test_explorer_replays_the_chatbot_workload():
         requests_count=300,
         capacity=20,
         checkpoint=None,
-        learned_model=str(MODEL) if MODEL.is_file() else None,
+        rl_model=str(MODEL) if MODEL.is_file() else None,
     )
     assert result["workload"] == "chatbot"
     assert len(result["requests"]) == 300
@@ -46,7 +46,7 @@ def test_explorer_replays_the_chatbot_workload():
     names = [policy["policy"] for policy in result["policies"]]
     assert "S3-FIFO" in names and "SIEVE" in names
     if MODEL.is_file():
-        assert "LearnedValue" in names
+        assert "SmartCache-RL" in names
 
 
 def test_explorer_limits_replay_length():

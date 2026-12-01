@@ -32,7 +32,7 @@ const SC = (() => {
     try {
       const info = await (await fetch('/runtime-info')).json();
       document.getElementById('runtime-line').textContent =
-        `Live cache: ${info.origin_backend} origin, ${info.cache_backend} store, policy ${info.policy}, ${num(info.capacity_bytes)} bytes`;
+        `Live cache: ${info.origin_backend} origin, ${info.cache_backend} store, policy ${info.policy === "rl" ? "SmartCache-RL" : info.policy}, ${num(info.capacity_bytes)} bytes`;
     } catch {
       document.getElementById('runtime-line').textContent = 'Live cache status unavailable';
     }

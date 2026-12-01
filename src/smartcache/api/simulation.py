@@ -15,10 +15,10 @@ from smartcache.policies.dueling_dqn_policy import DuelingDQNPolicy
 from smartcache.policies.evict_cheapest import EvictCheapestPolicy
 from smartcache.policies.fifo import FIFOPolicy
 from smartcache.policies.gdsf import GDSFPolicy
-from smartcache.policies.learned_value import LearnedValuePolicy
 from smartcache.policies.lfu import LFUPolicy
 from smartcache.policies.lru import LRUPolicy
 from smartcache.policies.ppo_policy import PPOPolicy
+from smartcache.policies.rl_agent import SmartCacheRLPolicy
 from smartcache.policies.s3fifo import S3FIFOPolicy
 from smartcache.policies.sieve import SievePolicy
 
@@ -34,10 +34,10 @@ POLICY_FAMILIES = {
     "GDSF": "Cost-aware heuristic",
     "AdaptiveGDSF": "Cost-aware heuristic",
     "LinUCB_Bandit": "Contextual bandit",
-    "DQN": "Deep RL",
-    "DuelingDQN": "Deep RL",
-    "PPO": "Deep RL",
-    "LearnedValue": "Learned (ours)",
+    "DQN": "Deep RL, slot-indexed",
+    "DuelingDQN": "Deep RL, slot-indexed",
+    "PPO": "Deep RL, slot-indexed",
+    "SmartCache-RL": "Deep RL (ours)",
 }
 
 # Largest replay the explorer accepts per workload (every step is returned).
@@ -51,7 +51,7 @@ def _policy_set(
     capacity: int,
     dueling_checkpoint: str | None = None,
     ppo_checkpoint: str | None = None,
-    learned_model: str | None = None,
+    rl_model: str | None = None,
 ) -> list[Any]:
     # Fresh instances on every call: GDSF, AdaptiveGDSF, and LinUCB keep
     # internal state that must not leak between replays.
@@ -67,10 +67,11 @@ def _policy_set(
         AdaptiveGDSFPolicy(),
         LinUCBPolicy(),
     ]
-    # The learned value model works for any cache size.
-    if learned_model:
+    # The SmartCache-RL agent scores objects, not slots, so it works for any
+    # cache size.
+    if rl_model:
         try:
-            policies.append(LearnedValuePolicy(learned_model))
+            policies.append(SmartCacheRLPolicy(rl_model))
         except (FileNotFoundError, ValueError, KeyError, OSError):
             pass
     # Learned fixed-slot models are only valid for the capacity they were
@@ -203,7 +204,7 @@ def build_simulation(
     checkpoint: str | None,
     dueling_checkpoint: str | None = None,
     ppo_checkpoint: str | None = None,
-    learned_model: str | None = None,
+    rl_model: str | None = None,
     workload: str = "demo",
 ) -> dict[str, Any]:
     if scenario not in {"stationary", "drifting"}:
@@ -221,7 +222,7 @@ def build_simulation(
     results = [
         _run_policy(requests, policy, capacity)
         for policy in _policy_set(
-            checkpoint, capacity, dueling_checkpoint, ppo_checkpoint, learned_model
+            checkpoint, capacity, dueling_checkpoint, ppo_checkpoint, rl_model
         )
     ]
     return {

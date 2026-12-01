@@ -27,6 +27,7 @@ from smartcache.policies.lfu import LFUPolicy
 from smartcache.policies.lru import LRUPolicy
 from smartcache.policies.oracle import optimal_miss_cost
 from smartcache.policies.ppo_policy import PPOPolicy
+from smartcache.policies.rl_agent import SmartCacheRLPolicy
 
 # A factory receives the request trace and returns a fresh policy.
 PolicyFactory = Callable[[list[dict[str, Any]]], Any]
@@ -50,6 +51,10 @@ def build_factories(capacity: int, device: str) -> dict[str, PolicyFactory]:
         "DuelingDQN": (DuelingDQNPolicy, Path("artifacts/dueling_dqn_best.pt")),
         "PPO": (PPOPolicy, Path("artifacts/ppo_best.pt")),
     }
+    rl_model = Path("artifacts/rl_agent_demo.npz")
+    if rl_model.is_file():
+        # Fresh agent per trace (its per-object history must not leak).
+        factories["SmartCache-RL"] = lambda trace: SmartCacheRLPolicy(rl_model)
     for name, (policy_class, path) in learned.items():
         if path.is_file():
             # Learned models are loaded once; their decisions do not change

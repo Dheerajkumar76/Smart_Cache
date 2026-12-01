@@ -14,6 +14,7 @@ Gap closed: 0% = LRU, 100% = exact offline optimum.
 |---|---|---|
 | **Optimum (offline)** | 41,186.7 | 100.0% |
 | EvictCheapest | 42,633.2 ± 1,827.7 | 98.7% |
+| SmartCache-RL | 42,633.2 ± 1,827.7 | 98.7% |
 | LinUCB_Bandit | 45,364.3 ± 1,858.7 | 96.4% |
 | AdaptiveGDSF | 66,347.5 ± 35,051.0 | 78.1% |
 | DQN | 98,571.5 ± 3,085.1 | 50.1% |
@@ -31,12 +32,13 @@ Gap closed: 0% = LRU, 100% = exact offline optimum.
 |---|---|---|
 | **Optimum (offline)** | 69,991.0 | 100.0% |
 | EvictCheapest | 75,677.7 ± 3,086.3 | 95.8% |
+| SmartCache-RL | 75,677.7 ± 3,086.3 | 95.8% |
 | LinUCB_Bandit | 79,012.2 ± 3,355.8 | 93.3% |
 | AdaptiveGDSF | 99,638.3 ± 46,929.3 | 77.9% |
 | DuelingDQN | 117,835.7 ± 5,613.6 | 64.3% |
 | DQN | 121,840.5 ± 3,258.7 | 61.3% |
 | CostAware | 144,817.2 ± 21,488.6 | 44.2% |
-| PPO | 154,407.2 ± 3,992.5 | 37.1% |
+| PPO | 154,391.3 ± 3,977.0 | 37.1% |
 | LRU | 204,104.7 ± 3,940.8 | 0.0% |
 | FIFO | 212,587.2 ± 4,939.1 | -6.3% |
 | GDSF | 221,631.9 ± 5,674.2 | -13.1% |
@@ -53,7 +55,7 @@ Gap closed: 0% = LRU, 100% = best future-knowing reference (Belady or CostBelady
 |---|---|---|---|---|
 | CostBelady (ref) | 29,649.1 ± 365.4 | 51.22% | +33.00% | 100.0% |
 | Belady (ref) | 30,672.3 ± 369.9 | 52.25% | +30.69% | 93.0% |
-| **LearnedValue** | 35,256.8 ± 531.4 | 42.01% | +20.33% | 61.6% |
+| **SmartCache-RL** | 35,270.4 ± 546.1 | 42.01% | +20.30% | 61.5% |
 | S3-FIFO | 37,059.6 ± 571.5 | 42.25% | +16.26% | 49.3% |
 | SIEVE | 37,732.3 ± 865.6 | 41.32% | +14.74% | 44.7% |
 | LFU | 37,925.4 ± 826.1 | 40.96% | +14.30% | 43.3% |
@@ -70,7 +72,7 @@ Gap closed: 0% = LRU, 100% = best future-knowing reference (Belady or CostBelady
 |---|---|---|---|---|
 | CostBelady (ref) | 29,831.4 ± 327.9 | 50.96% | +32.47% | 100.0% |
 | Belady (ref) | 30,829.8 ± 361.4 | 51.95% | +30.21% | 93.0% |
-| **LearnedValue** | 36,979.8 ± 427.8 | 39.27% | +16.29% | 50.2% |
+| **SmartCache-RL** | 37,279.2 ± 486.6 | 38.89% | +15.61% | 48.1% |
 | S3-FIFO | 38,155.1 ± 440.7 | 40.54% | +13.62% | 42.0% |
 | SIEVE | 40,399.9 ± 913.3 | 37.04% | +8.54% | 26.3% |
 | AdaptiveGDSF | 41,339.2 ± 509.0 | 34.73% | +6.42% | 19.8% |
@@ -83,14 +85,14 @@ Gap closed: 0% = LRU, 100% = best future-knowing reference (Belady or CostBelady
 
 ### Cache size sweep (same model, trained at size 100)
 
-| Cache size | Traffic | LearnedValue | S3-FIFO | SIEVE | LearnedValue beats S3-FIFO (seeds) |
+| Cache size | Traffic | SmartCache-RL | S3-FIFO | SIEVE | SmartCache-RL beats S3-FIFO (seeds) |
 |---|---|---|---|---|---|
-| 50 | stationary | 66.1% | 53.0% | 49.0% | 5/5 |
-| 50 | drifting | 57.5% | 48.8% | 37.0% | 5/5 |
-| 100 | stationary | 61.6% | 49.3% | 44.7% | 5/5 |
-| 100 | drifting | 50.2% | 42.0% | 26.3% | 5/5 |
-| 200 | stationary | 53.5% | 43.7% | 40.3% | 5/5 |
-| 200 | drifting | 40.7% | 32.2% | 2.8% | 5/5 |
+| 50 | stationary | 66.3% | 53.0% | 49.0% | 5/5 |
+| 50 | drifting | 56.5% | 48.8% | 37.0% | 5/5 |
+| 100 | stationary | 61.5% | 49.3% | 44.7% | 5/5 |
+| 100 | drifting | 48.1% | 42.0% | 26.3% | 5/5 |
+| 200 | stationary | 54.5% | 43.7% | 40.3% | 5/5 |
+| 200 | drifting | 39.0% | 32.2% | 2.8% | 5/5 |
 
 ## 3. Impact per 1 million questions (cache of 100 answers)
 
@@ -98,19 +100,19 @@ Gap closed: 0% = LRU, 100% = best future-knowing reference (Belady or CostBelady
 
 | Saving | LLM spend | Energy (kWh) | CO₂ (kg) | User wait (h) | LLM calls |
 |---|---|---|---|---|---|
-| LearnedValue vs LRU | ₹17,360 | 20.8 | 15.1 | 125 | 110,760 |
+| SmartCache-RL vs LRU | ₹17,331 | 20.8 | 15.1 | 125 | 110,840 |
 | S3-FIFO vs LRU | ₹13,573 | 16.3 | 11.8 | 100 | 113,240 |
-| LearnedValue vs no cache | ₹51,062 | 61.3 | 44.5 | 375 | 420,060 |
+| SmartCache-RL vs no cache | ₹51,033 | 61.2 | 44.5 | 375 | 420,140 |
 
 ### Drifting
 
 | Saving | LLM spend | Energy (kWh) | CO₂ (kg) | User wait (h) | LLM calls |
 |---|---|---|---|---|---|
-| LearnedValue vs LRU | ₹13,953 | 16.7 | 12.2 | 100 | 82,710 |
+| SmartCache-RL vs LRU | ₹13,378 | 16.1 | 11.7 | 96 | 78,830 |
 | S3-FIFO vs LRU | ₹11,347 | 13.6 | 9.9 | 84 | 95,330 |
-| LearnedValue vs no cache | ₹49,258 | 59.1 | 43.0 | 361 | 392,740 |
+| SmartCache-RL vs no cache | ₹48,683 | 58.4 | 42.5 | 357 | 388,860 |
 
-**Headline (1 million questions/day, stationary, vs LRU, per year):** ₹63.36 lakh, 7,604 kWh, 5.5 tonnes CO₂, 45,611 hours of user waiting.
+**Headline (1 million questions/day, stationary, vs LRU, per year):** ₹63.26 lakh, 7,591 kWh, 5.5 tonnes CO₂, 45,542 hours of user waiting.
 
 Assumptions: ₹0.5 per 1,000 output tokens (editable); 0.6 Wh per 1,000 output tokens (from Epoch AI's ~0.3 Wh per typical ChatGPT query, assuming ~500-token answers); 0.727 kg CO₂/kWh (CEA CO₂ Baseline Database v20, Indian grid); LLM time = 300.0 ms + 12.0 ms per token.
 
@@ -123,7 +125,8 @@ Assumptions: ₹0.5 per 1,000 output tokens (editable); 0.6 Wh per 1,000 output 
 | LRU | 66,696 | 22,374 | 22,105 | 22,217 |
 | LFU | 75,586 | 19,772 | 25,931 | 29,883 |
 | S3-FIFO | 57,153 | 19,185 | 18,793 | 19,175 |
-| LearnedValue | 55,276 | 18,296 | 18,126 | 18,854 |
+| SmartCache-RL | 55,587 | 18,346 | 18,175 | 19,066 |
+| SmartCache-RL (online) | 55,731 | 18,309 | 18,309 | 19,113 |
 
 ### Safety guard (30,000 requests)
 

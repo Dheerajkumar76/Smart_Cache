@@ -20,7 +20,8 @@ services:
       CACHE_BACKEND: redis
       REDIS_URL: redis://redis:6379/0
       CACHE_REDIS_NAMESPACE: smartcache:byte:v2
-      CACHE_POLICY: dqn-byte
+      CACHE_POLICY: rl
+      CACHE_RL_MODEL: /models/rl_agent_demo.npz
       CACHE_CHECKPOINT: /models/byte_dqn_best.pt
       CACHE_CAPACITY_BYTES: "24576"
       CACHE_MAX_OBJECTS: "16"

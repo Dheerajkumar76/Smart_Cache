@@ -1,4 +1,8 @@
-"""Fast side-by-side comparison for live demos (about 10-60 seconds)."""
+"""Fast side-by-side comparison for live demos (about 10-60 seconds).
+
+LRU vs S3-FIFO vs the SmartCache-RL agent, with the future-knowing
+CostBelady as the best-possible reference.
+"""
 
 from __future__ import annotations
 
@@ -10,15 +14,16 @@ from smartcache.environment.chatbot_workload import (
     ChatbotWorkloadConfig,
     generate_chatbot_workload,
 )
-from smartcache.policies.learned_value import LearnedValuePolicy, NumpyMLP
+from smartcache.policies.object_features import NumpyMLP
 from smartcache.policies.lru import LRUPolicy
 from smartcache.policies.oracle import CostBeladyPolicy
+from smartcache.policies.rl_agent import SmartCacheRLPolicy
 from smartcache.policies.s3fifo import S3FIFOPolicy
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Quick LRU vs S3-FIFO vs LearnedValue")
-    parser.add_argument("--model", default="artifacts/learned_value.npz")
+    parser = argparse.ArgumentParser(description="Quick LRU vs S3-FIFO vs SmartCache-RL")
+    parser.add_argument("--model", default="artifacts/rl_agent.npz")
     parser.add_argument("--capacity", type=int, default=100)
     parser.add_argument("--requests", type=int, default=20000)
     parser.add_argument("--seeds", type=int, default=2, help="number of test traces")
@@ -36,12 +41,12 @@ def main() -> None:
     )
     model, _ = NumpyMLP.load(args.model)
     simulator = CacheSimulator(capacity=args.capacity)
-    names = ["LRU", "S3-FIFO", "LearnedValue", "CostBelady (ref)"]
+    names = ["LRU", "S3-FIFO", "SmartCache-RL", "CostBelady (ref)"]
     costs = {n: [] for n in names}
     hits = {n: [] for n in names}
     for seed in range(args.seed_start, args.seed_start + args.seeds):
         trace = generate_chatbot_workload(args.requests, seed=seed, drift=args.drift, config=config)
-        policies = [LRUPolicy(), S3FIFOPolicy(), LearnedValuePolicy(model), CostBeladyPolicy(trace)]
+        policies = [LRUPolicy(), S3FIFOPolicy(), SmartCacheRLPolicy(model), CostBeladyPolicy(trace)]
         for name, policy in zip(names, policies):
             result = simulator.run(trace, policy)
             costs[name].append(result["total_miss_cost_ms"] / 1000)

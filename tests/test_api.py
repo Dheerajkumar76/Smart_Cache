@@ -121,7 +121,7 @@ def test_simulation_uses_fixed_slot_dqn_checkpoint():
     )
     families = {policy["policy"]: policy["family"] for policy in result["policies"]}
     assert families["LinUCB_Bandit"] == "Contextual bandit"
-    assert families["PPO"] == "Deep RL"
+    assert families["PPO"] == "Deep RL, slot-indexed"
 
 
 def test_simulation_skips_learned_models_for_other_capacities():
@@ -151,8 +151,8 @@ def test_simulation_endpoint_includes_new_policies():
     assert response.status_code == 200
     names = [policy["policy"] for policy in response.json()["policies"]]
     expected = BASE_SIMULATION_POLICIES + ["DQN", "DuelingDQN", "PPO"]
-    if Path("artifacts/learned_value.npz").is_file():
-        expected = BASE_SIMULATION_POLICIES + ["LearnedValue", "DQN", "DuelingDQN", "PPO"]
+    if Path("artifacts/rl_agent_demo.npz").is_file():
+        expected = BASE_SIMULATION_POLICIES + ["SmartCache-RL", "DQN", "DuelingDQN", "PPO"]
     assert names == expected
 
 

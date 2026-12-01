@@ -82,7 +82,7 @@ def chatbot_section() -> str:
         body = []
         for name in sorted(costs, key=lambda n: mean(costs[n])):
             m = mean(costs[name])
-            label = f"{name} (ref)" if name in REFERENCES else (f"**{name}**" if name == "LearnedValue" else name)
+            label = f"{name} (ref)" if name in REFERENCES else (f"**{name}**" if name == "SmartCache-RL" else name)
             body.append([label, f"{m / 1000:,.1f} ± {stdev(costs[name]) / 1000:,.1f}",
                          f"{mean(hits[name]) * 100:.2f}%", f"{(lru - m) / lru * 100:+.2f}%",
                          f"{(lru - m) / (lru - ref) * 100:.1f}%"])
@@ -104,11 +104,11 @@ def chatbot_section() -> str:
             for r in rows:
                 if r["scenario"] == scenario:
                     by_seed[r["seed"]][r["policy"]] = float(r["miss_cost_ms"])
-            wins = sum(s["LearnedValue"] < s["S3-FIFO"] for s in by_seed.values())
-            body.append([str(size), scenario, f"{gap['LearnedValue']:.1f}%", f"{gap['S3-FIFO']:.1f}%",
+            wins = sum(s["SmartCache-RL"] < s["S3-FIFO"] for s in by_seed.values())
+            body.append([str(size), scenario, f"{gap['SmartCache-RL']:.1f}%", f"{gap['S3-FIFO']:.1f}%",
                          f"{gap['SIEVE']:.1f}%", f"{wins}/{len(by_seed)}"])
-    out.append(table(["Cache size", "Traffic", "LearnedValue", "S3-FIFO", "SIEVE",
-                      "LearnedValue beats S3-FIFO (seeds)"], body))
+    out.append(table(["Cache size", "Traffic", "SmartCache-RL", "S3-FIFO", "SIEVE",
+                      "SmartCache-RL beats S3-FIFO (seeds)"], body))
     return "\n".join(out)
 
 
@@ -122,16 +122,16 @@ def impact_section() -> str:
     for scenario, s in data["scenarios"].items():
         p = s["policies"]
         body = []
-        for name, label in (("LearnedValue", "vs LRU"), ("S3-FIFO", "vs LRU")):
+        for name, label in (("SmartCache-RL", "vs LRU"), ("S3-FIFO", "vs LRU")):
             v = p[name]["saved_vs_lru"]
             body.append([f"{name} {label}", f"₹{v['cost_inr']:,.0f}", f"{v['energy_kwh']:,.1f}",
                          f"{v['co2_kg']:,.1f}", f"{v['user_wait_hours']:,.0f}", f"{v['llm_calls']:,.0f}"])
-        v = p["LearnedValue"]["saved_vs_no_cache"]
-        body.append(["LearnedValue vs no cache", f"₹{v['cost_inr']:,.0f}", f"{v['energy_kwh']:,.1f}",
+        v = p["SmartCache-RL"]["saved_vs_no_cache"]
+        body.append(["SmartCache-RL vs no cache", f"₹{v['cost_inr']:,.0f}", f"{v['energy_kwh']:,.1f}",
                      f"{v['co2_kg']:,.1f}", f"{v['user_wait_hours']:,.0f}", f"{v['llm_calls']:,.0f}"])
         out += [f"### {scenario.capitalize()}\n",
                 table(["Saving", "LLM spend", "Energy (kWh)", "CO₂ (kg)", "User wait (h)", "LLM calls"], body), ""]
-    stationary = data["scenarios"]["stationary"]["policies"]["LearnedValue"]["saved_vs_lru"]
+    stationary = data["scenarios"]["stationary"]["policies"]["SmartCache-RL"]["saved_vs_lru"]
     out.append(
         f"**Headline (1 million questions/day, stationary, vs LRU, per year):** "
         f"₹{stationary['cost_inr'] * 365 / 1e5:,.2f} lakh, {stationary['energy_kwh'] * 365:,.0f} kWh, "
